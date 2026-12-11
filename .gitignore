@@ -1,0 +1,14 @@
+bin/
+obj/
+build/
+Distribucion/
+*.user
+*.suo
+.vs/
+*.pfx
+*.p12
+*.snk
+*.log
+perfiles.json
+ui-preferences*.json
+AutoEscalaPro-*-Instalacion.zip

@@ -1,0 +1,31 @@
+name: Build Windows preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build package
+        shell: pwsh
+        run: ./scripts/build-release.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WinAutoScaler-win-x64
+          path: dist/WinAutoScaler-win-x64.zip
+      - name: Draft GitHub release for version tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: gh release create "${{ github.ref_name }}" dist/WinAutoScaler-win-x64.zip --draft --title "WinAutoScaler ${{ github.ref_name }}" --notes "Preview candidate. Validate before publishing."
