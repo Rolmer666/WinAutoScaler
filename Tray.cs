@@ -1,3 +1,4 @@
+using System.Reflection;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -12,6 +13,7 @@ using Microsoft.Win32;
 internal sealed class Profile { public bool Enabled {get;set;} public int Solo {get;set;} = 125; public int Multiple {get;set;} = 100; }
 internal sealed class TrayApp : ApplicationContext
 {
+    internal static bool ShowAfterVelopackRestart = false;
     readonly NotifyIcon icon;
     string uiLanguage = new[]{"es","en","de","fr"}.Contains(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName) ? System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName : "en";
     string uiTheme = "auto";
@@ -99,7 +101,7 @@ internal sealed class TrayApp : ApplicationContext
         try { profiles=File.Exists(Config) ? JsonSerializer.Deserialize<Dictionary<string,Profile>>(File.ReadAllText(Config)) ?? new() : new(); }
         catch { profiles=new(); }
         var iconFile=Path.Combine(AppContext.BaseDirectory,"AutoEscala.ico");
-        icon=new NotifyIcon { Icon=File.Exists(iconFile) ? new Icon(iconFile) : SystemIcons.Application, Text="WinAutoScaler 5.5.5 Preview", Visible=true };
+        icon=new NotifyIcon { Icon=File.Exists(iconFile) ? new Icon(iconFile) : SystemIcons.Application, Text="WinAutoScaler", Visible=true };
         var menu=new ContextMenuStrip();
         menu.Items.Add("Configurar pantallas", null, (_,_)=>OpenSettings());
         menu.Items.Add("Comprobar ahora", null, (_,_)=>Check());
@@ -111,6 +113,24 @@ internal sealed class TrayApp : ApplicationContext
         scheduleTimer.Enabled=scheduledTheme;
         SystemEvents.DisplaySettingsChanged += Changed;
         debounce.Start();
+        // On a Velopack restart, show the existing settings window on the UI thread.
+        if (ShowAfterVelopackRestart) {
+            ShowAfterVelopackRestart = false;
+            var showTimer = new System.Windows.Forms.Timer { Interval = 650 };
+            showTimer.Tick += (_, _) => {
+                showTimer.Stop(); showTimer.Dispose();
+                try {
+                    OpenSettings();
+                    if (settings != null && !settings.IsDisposed) {
+                        if (settings.WindowState == FormWindowState.Minimized) settings.WindowState = FormWindowState.Normal;
+                        settings.Show(); settings.Activate(); settings.BringToFront();
+                    }
+                } catch (Exception ex) {
+                    File.AppendAllText(Log, DateTime.Now + " Velopack UI restart: " + ex.Message + Environment.NewLine);
+                }
+            };
+            showTimer.Start();
+        }
     }
     void Changed(object? s, EventArgs e) { debounce.Stop(); debounce.Start(); }
     string Run(string arguments)
@@ -206,7 +226,7 @@ internal sealed class TrayApp : ApplicationContext
         header.Controls.Add(logoView);
         var title=new Label {Text="WinAutoScaler",Font=new Font("Segoe UI Semibold",21),Left=121,Top=10,AutoSize=true};
         var subtitle=new Label {Left=122,Top=54,Width=540,Height=37};
-        var badge=new Label {Text="v5.5.5 Preview",AutoSize=true,Anchor=AnchorStyles.Top|AnchorStyles.Right,Left=750,Top=22,Font=new Font("Segoe UI Semibold",11)};
+        var badge=new Label {Text=("v" + (System.Reflection.Assembly.GetExecutingAssembly().GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0] ?? "desconocida")),AutoSize=true,Anchor=AnchorStyles.Top|AnchorStyles.Right,Left=750,Top=22,Font=new Font("Segoe UI Semibold",11)};
         header.Controls.AddRange(new Control[]{title,subtitle,badge});
         header.Resize+=(_,_)=>badge.Left=Math.Max(650,header.ClientSize.Width-badge.Width-28);
         var toolbar=new FlowLayoutPanel {Dock=DockStyle.Top,Height=48,Padding=new Padding(14,7,8,4),WrapContents=false};
@@ -522,7 +542,7 @@ internal sealed class TrayApp : ApplicationContext
             finally {panel.ResumeLayout();lastAssetsTheme=null;ApplyTheme();}
         }
         void Translate() {
-            form.Text="WinAutoScaler 5.5.5 Preview | "+T("Configuración","Settings");
+            form.Text=("WinAutoScaler " + (System.Reflection.Assembly.GetExecutingAssembly().GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0] ?? "desconocida") + " | ")+T("Configuración","Settings");
             subtitle.Text=T("Configura la escala de cada pantalla. Detección al iniciar o al actualizar.","Set the scaling for each display. Detection on startup or refresh.");
             screensTab.Text=T("Pantallas","Displays");appearanceTab.Text=T("Apariencia","Appearance");
             automationTab.Text=T("Automatización","Automation");generalTab.Text=T("General","General");
@@ -539,7 +559,7 @@ internal sealed class TrayApp : ApplicationContext
             alsToggle.Text=T("Activar simulación (sin sensor físico)","Enable simulation (no physical sensor)");
             alsDarkLabel.Text=T("Oscuro ≤ (lux)","Dark ≤ (lux)");alsLightLabel.Text=T("Claro ≥ (lux)","Light ≥ (lux)");waitLabel.Text=T("Espera (s)","Delay (s)");
             Simulate();
-            generalInfo.Text=T("WinAutoScaler 5.5.5 Preview\nPerfiles y preferencias se guardan en AppData local.\nLa detección de monitores sigue siendo por eventos de Windows.","WinAutoScaler 5.5.5 Preview\nProfiles and preferences are saved in local AppData.\nDisplay detection still uses Windows events.");
+            generalInfo.Text=T(("WinAutoScaler " + (System.Reflection.Assembly.GetExecutingAssembly().GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0] ?? "desconocida") + "\nPerfiles y preferencias se guardan en AppData local.\nLa detección de monitores sigue siendo por eventos de Windows."),"WinAutoScaler\nProfiles and preferences are saved in local AppData.\nDisplay detection still uses Windows events.");
             languageLabel.Text=T("Idioma:","Language:");
             save.Text=T("Guardar y aplicar","Save and apply");refresh.Text=T("Actualizar monitores","Refresh monitors");
             identify.Text=T("Identificar","Identify");startup.Text=T("Iniciar con Windows","Start with Windows");
@@ -593,5 +613,6 @@ internal sealed class TrayApp : ApplicationContext
     bool StartupEnabled() {using var k=Registry.CurrentUser.OpenSubKey(RunKey);return k?.GetValue("AutoEscalaPro")!=null;}
     void SetStartup(bool enabled) {using var k=Registry.CurrentUser.CreateSubKey(RunKey);if(enabled) k.SetValue("AutoEscalaPro","\""+Environment.ProcessPath+"\"");else k.DeleteValue("AutoEscalaPro",false);}
     protected override void ExitThreadCore() {SystemEvents.DisplaySettingsChanged-=Changed;debounce.Stop();scheduleTimer.Stop();scheduleTimer.Dispose();icon.Visible=false;icon.Dispose();mutex.ReleaseMutex();base.ExitThreadCore();}
-    [STAThread] static void Main() {using var m=new Mutex(true,@"Local\AutoEscalaPro40",out bool owner);if(!owner)return;Application.EnableVisualStyles();Application.Run(new TrayApp(m));}
+    [STAThread] static void Main() {Velopack.VelopackApp.Build().OnRestarted(_ => ShowAfterVelopackRestart = true).Run();using var m=new Mutex(true,@"Local\AutoEscalaPro40",out bool owner);if(!owner)return;Application.EnableVisualStyles();Application.Run(new TrayApp(m));}
 }
+

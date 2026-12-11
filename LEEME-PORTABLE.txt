@@ -1,0 +1,6 @@
+WinAutoScaler 5.6 Preview - Portable
+Extrae todos los archivos en una carpeta y ejecuta AutoEscalaPro.exe.
+No ejecutes simultaneamente esta version y la instalada: comparten nombres de proceso, perfiles y posible mutex.
+La version portable conserva los perfiles actuales en %LOCALAPPDATA%\AutoEscalaNative, no junto al EXE.
+No utiliza el instalador ni aplica actualizaciones automaticamente.
+No se ha probado la lectura real del sensor ALS en hardware compatible.

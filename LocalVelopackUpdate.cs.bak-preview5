@@ -1,0 +1,104 @@
+using System;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using System.Xml.Linq;
+using Velopack;
+
+// Preview 5: user-friendly, local-only update flow. No background downloads.
+internal static class LocalVelopackUpdate
+{
+    private static string InstalledVersion()
+    {
+        try
+        {
+            var file = Path.Combine(AppContext.BaseDirectory, "sq.version");
+            if (File.Exists(file))
+                return XDocument.Load(file).Descendants().First(x => x.Name.LocalName == "version").Value;
+        }
+        catch { }
+        return "No disponible (ejecutar instalación Velopack)";
+    }
+
+    public static async Task CheckAndApplyAsync(IWin32Window owner)
+    {
+        using var window = new Form {
+            Text = "WinAutoScaler | Actualización local", Width = 650, Height = 315,
+            StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,
+            MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false,
+            Font = new Font("Segoe UI", 10)
+        };
+        var info = new Label { Left = 18, Top = 14, Width = 596, Height = 42,
+            Text = "Selecciona la carpeta que contiene los manifiestos y paquetes Velopack.\nNo es necesario seleccionar un archivo." };
+        var path = new TextBox { Left = 18, Top = 68, Width = 485, ReadOnly = true };
+        var browse = new Button { Left = 513, Top = 66, Width = 110, Height = 30, Text = "Examinar..." };
+        var installed = new Label { Left = 18, Top = 112, Width = 596, Height = 24, Text = "Versión instalada: " + InstalledVersion() };
+        var status = new Label { Left = 18, Top = 143, Width = 596, Height = 51,
+            Text = "Selecciona una carpeta. Comprobaremos que contiene un manifiesto válido." };
+        var check = new Button { Left = 18, Top = 208, Width = 160, Height = 33,
+            Text = "Comprobar carpeta", Enabled = false };
+        var cancel = new Button { Left = 499, Top = 208, Width = 124, Height = 33, Text = "Cerrar" };
+        window.Controls.AddRange(new Control[] { info, path, browse, installed, status, check, cancel });
+        cancel.Click += (_, _) => window.Close();
+        string? selected = null;
+        void Validate(string? candidate)
+        {
+            selected = null;
+            check.Enabled = false;
+            if (string.IsNullOrWhiteSpace(candidate) || !Directory.Exists(candidate)) {
+                status.Text = "Carpeta no disponible. Selecciona una ruta existente."; status.ForeColor = Color.Firebrick; return;
+            }
+            var manifest = Path.Combine(candidate, "releases.win-preview.json");
+            if (!File.Exists(manifest)) {
+                status.Text = "Carpeta incorrecta: no contiene releases.win-preview.json.\nBusca dist\\v56\\velopack.";
+                status.ForeColor = Color.Firebrick; return;
+            }
+            if (!Directory.EnumerateFiles(candidate, "*-full.nupkg").Any()) {
+                status.Text = "Carpeta incompleta: falta al menos un paquete completo .nupkg.";
+                status.ForeColor = Color.Firebrick; return;
+            }
+            selected = candidate;
+            status.Text = "✓ Carpeta correcta. Manifiesto y paquetes encontrados.\nPulsa Comprobar carpeta para consultar la versión disponible.";
+            status.ForeColor = Color.DarkGreen;
+            check.Enabled = true;
+        }
+        browse.Click += (_, _) => {
+            using var picker = new FolderBrowserDialog {
+                Description = "Selecciona la carpeta velopack (los archivos no se muestran en este selector)",
+                ShowNewFolderButton = false
+            };
+            if (picker.ShowDialog(window) == DialogResult.OK) { path.Text = picker.SelectedPath; Validate(path.Text); }
+        };
+        check.Click += async (_, _) => {
+            if (selected == null) return;
+            check.Enabled = false; browse.Enabled = false;
+            status.Text = "Consultando actualización local...";
+            try {
+                var manager = new UpdateManager(selected, new UpdateOptions { ExplicitChannel = "win-preview" });
+                if (!manager.IsInstalled) {
+                    status.Text = "Ejecuta la versión instalada con Velopack, no el ejecutable de desarrollo.";
+                    status.ForeColor = Color.Firebrick; return;
+                }
+                var update = await manager.CheckForUpdatesAsync();
+                if (update == null) {
+                    status.Text = "Ya tienes la última versión disponible en esta carpeta.";
+                    status.ForeColor = Color.DarkGreen; return;
+                }
+                var next = update.TargetFullRelease.Version.ToString();
+                var answer = MessageBox.Show(window,
+                    "Versión instalada: " + InstalledVersion() + "\nVersión disponible: " + next +
+                    "\n\nLa aplicación se cerrará y reiniciará al actualizar. ¿Descargar y aplicar?",
+                    "WinAutoScaler | Confirmar actualización", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                if (answer != DialogResult.Yes) { status.Text = "Actualización cancelada por el usuario."; return; }
+                status.Text = "Descargando y preparando actualización...";
+                await manager.DownloadUpdatesAsync(update);
+                manager.ApplyUpdatesAndRestart(update);
+            }
+            catch (Exception ex) { status.Text = "Error: " + ex.Message; status.ForeColor = Color.Firebrick; }
+            finally { if (!window.IsDisposed) { check.Enabled = selected != null; browse.Enabled = true; } }
+        };
+        window.ShowDialog(owner);
+    }
+}

@@ -1,19 +1,31 @@
-# WinAutoScaler 5.5.5 Preview: corrección de General
+# WinAutoScaler 5.6 Preview 6: paquete combinado
 
-- General: información y actualizaciones apiladas verticalmente, sin solapamiento ni desplazamiento a la derecha.
-- Tarjeta de actualizaciones más ancha, ajustable y con texto de estado multilínea.
-- Contraste oscuro/claro conservado y actualización dinámica de colores.
-- Versión de interfaz 5.5.5 y comparación con GitHub basada en versión del ensamblado, no constante fija.
-- Compilación del motor junto a la interfaz para evitar errores al arrancar.
-- Sin cambios en motor DPI, perfiles, sensor ALS ni lógica de actualización.
+Incluye **las dos mejoras**, no son alternativas:
 
-## Instalación
-Extrae este ZIP a una carpeta temporal. En PowerShell, desde la raíz del repositorio local, ejecuta:
+1. **Actualización local:** diálogo adaptable al DPI y tamaño de ventana, ruta visible, validación de carpeta, versión instalada y disponible, mensajes de error y confirmación.
+2. **Reinicio tras actualizar:** `OnRestarted` señala a la instancia principal que debe abrir `OpenSettings()` en el hilo de WinForms. No inicia un segundo proceso ni modifica el mutex.
 
-`powershell -ExecutionPolicy Bypass -File "RUTA_EXTRAIDA\Aplicar-5.5.5.ps1" -Proyecto (Get-Location).Path`
+## Aplicar
+Extraer el ZIP en una carpeta temporal. Desde PowerShell en la raíz del repositorio:
 
-`powershell -ExecutionPolicy Bypass -File "RUTA_EXTRAIDA\Compilar-5.5.5.ps1" -Proyecto (Get-Location).Path`
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File "RUTA_EXTRAIDA\Aplicar-Preview6-Completa.ps1" -Proyecto (Get-Location).Path`
 
-Cierra la instancia anterior y prueba `dist\gui\AutoEscalaPro.exe`.
+Si copias los dos archivos `.ps1` y `.cs` a la raíz, usa:
 
-**Estado:** parche de fuentes sin compilación ni prueba en Windows en este entorno. Se crean copias .bak-555. No publica ni hace commit en GitHub.
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Aplicar-Preview6-Completa.ps1`
+
+Compilar primero:
+
+`dotnet publish .\AutoEscalaPro.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o .\dist\v56\gui`
+
+Si compila, empaquetar:
+
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build-WinAutoScaler-5.6.ps1`
+
+## Seguridad y estado
+- Crea copias `.bak-preview6-completa` de los cuatro archivos.
+- No modifica `Program.cs`, perfiles ni configuraciones del usuario.
+- No modifica el arranque normal desde Windows o bandeja.
+- La confirmación de instalación inicial es distinta del reinicio tras actualizar. Esta versión mejora **solo el reinicio posterior a una actualización**.
+- Código candidato no compilado ni probado en Windows desde este entorno. No publicar hasta validar.
+- La versión anterior Preview 5 debe conservarse como respaldo.

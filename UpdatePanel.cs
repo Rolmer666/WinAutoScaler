@@ -51,6 +51,13 @@ internal static class UpdatePanel
         card.Controls.AddRange(new Control[] { automatic, preview, check, download, status });
         card.AutoSize = false;
         parent.Controls.Add(card);
+        var localTest = new Button { Text = "Probar actualización local Velopack", AutoSize = true, Margin = new Padding(0, 8, 0, 8) };
+        parent.Controls.Add(localTest);
+        localTest.Click += async (_, _) => {
+            localTest.Enabled = false;
+            try { await LocalVelopackUpdate.CheckAndApplyAsync((System.Windows.Forms.IWin32Window?)parent.FindForm() ?? parent); }
+            finally { if (!localTest.IsDisposed) localTest.Enabled = true; }
+        };
         // Inherit live appearance from the host tab, including DPI and theme changes.
         Color? lastBackground = null;
         void RefreshColors()
@@ -155,3 +162,4 @@ internal static class UpdatePanel
             parent.HandleCreated += async (_, _) => await CheckAsync();
     }
 }
+
