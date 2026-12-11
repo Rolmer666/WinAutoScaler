@@ -1,23 +1,18 @@
-# WinAutoScaler
+# WinAutoScaler | Actualizaciones en General (candidato)
 
-Windows display scaling and appearance utility. Formerly **AutoEscala Pro**.
+Incluye un panel para consultar GitHub Releases desde la aplicación, con canal estable/beta, búsqueda manual y búsqueda automática opcional (máximo una vez al día mientras se abra General). Permite descargar un ZIP con autorización; **no instala automáticamente** ni altera el motor de escalado.
 
-## Project status
-**Source-complete preview candidate, not yet compiled or published.** Sources were imported from the 5.5.3 Hotfix provided by Javier. The previous stable version 5.4 should be retained separately until acceptance tests pass.
+## Aplicar
+1. Extraer este ZIP.
+2. Copiar o ejecutar el parche desde PowerShell en la raíz de fuentes de WinAutoScaler:
+   `powershell -ExecutionPolicy Bypass -File "RUTA\Aplicar-Actualizaciones.ps1" -Proyecto (Get-Location).Path`
+3. Ejecutar `Compilar.cmd` o el workflow de GitHub Actions.
+4. Abrir **General → Actualizaciones** y probar primero la consulta manual.
 
-## Features under development
-- Per-display scaling profiles and internal/external display classification.
-- Light/dark/Windows-following themes.
-- Optional ambient-light detection and simulation (experimental).
-- User-controlled Windows theme synchronization.
-
-## Build
-Requires Windows and .NET 10 SDK. Run `scripts\build-release.ps1` from PowerShell. Do not publish the binaries before verifying display scaling and Explorer theme behavior.
-
-## Releases and updates
-- GitHub Releases will host downloadable packages.
-- The workflow builds and uploads a **draft release** on tags beginning `v`; publication is a separate manual decision.
-- Automatic in-app updates are **not implemented yet**. See `docs/UPDATER-PLAN.md`.
-
-## License
-[The Unlicense](UNLICENSE): public-domain dedication where recognized, no license conditions. Check third-party asset/dependency rights before public release.
+## Límites
+- Código fuente no compilado ni probado en Windows desde este entorno.
+- La versión base de comparación es 5.5.3; ajustar `InstalledVersion` al actualizar el número de versión del producto.
+- La descarga no valida firma ni hash publicado, por lo que debe revisarse antes de instalar.
+- La instalación automática y el instalador Velopack quedan pendientes; no es seguro instalar ejecutables directamente desde una descarga sin verificar.
+- Los controles del panel están en español; traducciones pendientes.
+- Los respaldos de Tray.cs y .csproj se crean antes de modificar.
