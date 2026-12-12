@@ -9,10 +9,17 @@ try {
     $work = Join-Path '_build/release' ([guid]::NewGuid().ToString())
     $package = Join-Path $work 'package'
     & ./COMPILAR.ps1 -Destination $package
-    $zip = Join-Path $work 'WinAutoScaler-win-x64.zip'
-    Compress-Archive "$package/*" $zip
+    $feed = Join-Path $work 'feed'
+    $vpk = Join-Path $HOME '.dotnet/tools/vpk.exe'
+    & $vpk pack --packId Rolmer666.WinAutoScaler --packVersion $version --packDir $package --mainExe AutoEscalaPro.exe --packTitle WinAutoScaler --outputDir $feed --channel win-preview --runtime win-x64 --icon assets/AutoEscala.ico
+    if ($LASTEXITCODE) { throw 'Velopack failed' }
+    $zip = Join-Path $feed 'Rolmer666.WinAutoScaler-win-preview-Portable.zip'
     $check = Join-Path $work 'check'
     Expand-Archive $zip $check
+    foreach ($required in '.portable','WinAutoScaler.exe','Update.exe','current/sq.version') {
+        if (!(Test-Path -LiteralPath (Join-Path $check $required) -PathType Leaf)) { throw "Missing $required" }
+    }
+    $check = Join-Path $check 'current'
     foreach ($file in Get-ChildItem $package -File) {
         $copy = Join-Path $check $file.Name
         if ((Get-FileHash $file.FullName).Hash -ne (Get-FileHash $copy).Hash) {
@@ -33,10 +40,6 @@ try {
         }
         Write-Host "Displays tested: $($rows.Count)"
     }
-    $feed = Join-Path $work 'feed'
-    $vpk = Join-Path $HOME '.dotnet/tools/vpk.exe'
-    & $vpk pack --packId Rolmer666.WinAutoScaler --packVersion $version --packDir $package --mainExe AutoEscalaPro.exe --packTitle WinAutoScaler --outputDir $feed --channel win-preview --runtime win-x64 --icon assets/AutoEscala.ico
-    if ($LASTEXITCODE) { throw 'Velopack failed' }
     $out = Join-Path $work "v$version"
     New-Item -ItemType Directory $out | Out-Null
     Copy-Item $zip "$out/WinAutoScaler-$version-Portable-win-x64.zip"

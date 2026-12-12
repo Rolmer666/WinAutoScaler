@@ -1,4 +1,7 @@
 using WinAutoScaler.Next;
+#if !SMOKE_TEST
+#error The smoke harness requires isolated storage.
+#endif
 
 static class Smoke
 {
@@ -12,7 +15,8 @@ static class Smoke
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
         Application.EnableVisualStyles();
-        TrayApp.Verify();
+        try { TrayApp.Verify(); }
+        finally { Directory.Delete(AppPaths.Data,true); }
     }
 }
 
@@ -21,6 +25,32 @@ internal sealed partial class TrayApp
     internal static void Verify()
     {
         void Test(bool ok,string name){if(!ok)throw new Exception(name);Console.WriteLine("OK "+name);}
+        var legacy=Directory.CreateDirectory(Path.Combine(AppPaths.Data,"Data")).FullName;
+        var portable=AppPaths.ProfilePath(AppPaths.Data,false);
+        Test(portable!=AppPaths.ProfilePath(AppPaths.Data,true),"isolated user profiles");
+        foreach(var file in new[]{"perfiles.json","options6.json","update-preferences.json","ui-preferences-als55.json","other.exe"})
+            File.WriteAllText(Path.Combine(legacy,file),"{}");
+        AppPaths.MigratePortable(legacy,portable);
+        Test(Directory.GetFiles(portable).Length==4 && !File.Exists(Path.Combine(portable,"other.exe")) &&
+             File.Exists(Path.Combine(legacy,"perfiles.json")),"copy only legacy settings and preserve originals");
+        File.WriteAllText(Path.Combine(portable,"perfiles.json"),"new");
+        AppPaths.MigratePortable(legacy,portable);
+        Test(File.ReadAllText(Path.Combine(portable,"perfiles.json"))=="new","portable updates preserve user changes");
+        var sample=Path.Combine(portable,"perfiles.json");
+        var hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(sample)));
+        UpdatePackage.VerifyFileAsync(sample,3,hash).GetAwaiter().GetResult();
+        File.WriteAllText(sample,"bad");
+        bool rejected=false;
+        try {UpdatePackage.VerifyFileAsync(sample,3,hash).GetAwaiter().GetResult();}
+        catch(InvalidDataException){rejected=true;}
+        Test(rejected,"reject modified package with same size");
+        var recovery=Directory.CreateDirectory(Path.Combine(portable,"Recovery")).FullName;
+        var previous=Path.Combine(recovery,"WinAutoScaler-previous.zip");
+        File.WriteAllText(previous,"original");
+        try {UpdatePackage.SaveRecovery(legacy,portable);}
+        catch(FileNotFoundException){}
+        Test(File.ReadAllText(previous)=="original" && Directory.GetFiles(recovery).Length==1,
+            "incomplete backup preserves previous copy and removes partial");
         Test(InitialProfile("200",true) is {Enabled:true,Solo:200,Multiple:200},"preserve Windows scale");
         Test(!InitialProfile("?",true).Enabled,"unknown scale");
         Test(new UiPreferences() is {AlsDark:5000,AlsLight:15000},"lux defaults");

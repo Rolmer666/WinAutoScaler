@@ -6,7 +6,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>AutoEscalaPro</AssemblyName>
     <ApplicationIcon>../assets/AutoEscala.ico</ApplicationIcon>
-    <Version>6.0.1</Version>
+    <Version>6.0.2</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>

@@ -52,14 +52,14 @@ internal static partial class UpdatePanel
         card.Controls.AddRange(new Control[] { automatic, preview, check, download, status });
         card.AutoSize = false;
         var install=new CheckBox{Left=14,Top=192,AutoSize=true,Text="",Checked=o.Install,Enabled=o.AutoCheck};
-        if(AppPaths.Installed){card.Height=236;card.Controls.Add(install);}
+        if(AppPaths.CanUpdate){card.Height=236;card.Controls.Add(install);}
         install.CheckedChanged+=(_,_)=>{o.Install=install.Checked;Save(o);CancelRestart();};
         parent.Controls.Add(card);
         var localFolder = new Button {Text="",AutoSize=true,Margin=new Padding(0,8,0,8)};
         parent.Controls.Add(localFolder);
-        status.Text="WinAutoScaler "+InstalledVersion+" · "+(AppPaths.Installed?"Velopack":"Portable");
+        status.Text="WinAutoScaler "+InstalledVersion+" · "+(AppPaths.Installed?"Velopack":AppPaths.CanUpdate?"Portable + Velopack":"Portable");
         localFolder.Click+=async (_,_)=>{
-            if (AppPaths.Installed) {
+            if (AppPaths.CanUpdate) {
                 await LocalVelopackUpdate.CheckAndApplyAsync(parent);
                 return;
             }
@@ -114,14 +114,14 @@ internal static partial class UpdatePanel
         async Task CheckAsync()
         {
             if(checking)return;
-            if(ready.Visible){status.Text=ready.Text;return;}
+            if(apply!=null){status.Text=ready.Text+" · Bandeja de Windows";return;}
             checking=true;preview.Enabled=false;
             check.Enabled = false;
             download.Enabled = false;
             status.Text = "Consultando GitHub Releases...";
             try
             {
-                if (AppPaths.Installed) {
+                if (AppPaths.CanUpdate) {
                     var source = new Velopack.Sources.GithubSource($"https://github.com/{Repository}", null, o.IncludePreview);
                     manager = new Velopack.UpdateManager(source, new Velopack.UpdateOptions { ExplicitChannel = "win-preview" });
                     pending = await manager.CheckForUpdatesAsync();
@@ -157,18 +157,20 @@ internal static partial class UpdatePanel
         check.Click += async (_, _) => await CheckAsync();
         download.Click += async (_, _) =>
         {
-            if (AppPaths.Installed) {
-                if (manager == null || pending == null) return;
+            if (AppPaths.CanUpdate) {
+                if (manager == null || pending == null || checking) return;
                 if (MessageBox.Show("¿Descargar, instalar y reiniciar WinAutoScaler?", "WinAutoScaler",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                checking=true;
                 check.Enabled = preview.Enabled = localFolder.Enabled = download.Enabled = false;
                 try {
-                    await manager.DownloadUpdatesAsync(pending);
+                    status.Text=local("Descargando y verificando…","Downloading and verifying…","Download und Prüfung…","Téléchargement et vérification…");
+                    await UpdatePackage.PrepareAsync(manager,pending);
                     manager.ApplyUpdatesAndRestart(pending);
                 } catch (Exception ex) {
                     status.Text = ex.Message;
                     check.Enabled = preview.Enabled = localFolder.Enabled = download.Enabled = true;
-                }
+                } finally {checking=false;}
                 return;
             }
             if (string.IsNullOrWhiteSpace(assetUrl) || string.IsNullOrWhiteSpace(assetName)) return;
@@ -205,9 +207,9 @@ internal static partial class UpdatePanel
             automatic.Text=translate("Buscar automáticamente (máximo una vez al día)","Check daily");
             preview.Text=translate("Incluir versiones preliminares","Include previews");
             check.Text=translate("Buscar actualizaciones","Check now");
-            download.Text=translate(AppPaths.Installed?"Actualizar":"Descargar ZIP",AppPaths.Installed?"Update":"Download ZIP");
+            download.Text=translate(AppPaths.CanUpdate?"Actualizar":"Descargar ZIP",AppPaths.CanUpdate?"Update":"Download ZIP");
             install.Text=translate("Instalar automáticamente con reinicio aplazable (60 s)","Auto-install with deferrable restart (60 s)");
-            localFolder.Text=translate(AppPaths.Installed?"Actualizar desde carpeta":"Abrir carpeta de actualización","Update folder");
+            localFolder.Text=translate(AppPaths.CanUpdate?"Actualizar desde carpeta":"Abrir carpeta de actualización","Update folder");
         };
     }
 }

@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <StartupObject>Smoke</StartupObject>
+    <DefineConstants>$(DefineConstants);SMOKE_TEST</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../WinAutoScaler/*.cs"/>

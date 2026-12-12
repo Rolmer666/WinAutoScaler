@@ -183,6 +183,9 @@ internal sealed partial class TrayApp : ApplicationContext
     void Changed(object? s, EventArgs e) { debounce.Stop(); debounce.Start(); }
     string Run(string arguments)
     {
+#if SMOKE_TEST
+        if(arguments!="--list")throw new InvalidOperationException("Smoke tests only enumerate displays.");
+#endif
         using var p=new Process { StartInfo=new ProcessStartInfo(worker, arguments) {UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true} };
         p.Start();
         var stdout=p.StandardOutput.ReadToEndAsync(); var stderr=p.StandardError.ReadToEndAsync();
@@ -554,7 +557,7 @@ internal sealed partial class TrayApp : ApplicationContext
             syncCheck.Text=T("Permitir cambiar también el tema de Windows","Allow changing the Windows theme too");
             warning.Text=T("Windows solo se modificará si activas expresamente la casilla anterior.","Windows will only be changed if you explicitly enable the option above.");
             ambient.Translate();
-            var location=AppPaths.Installed?"AppData":"Data";
+            var location=AppPaths.Installed?@"%LOCALAPPDATA%\AutoEscalaNative":@"%LOCALAPPDATA%\WinAutoScaler\Portable";
             generalInfo.Text=$"WinAutoScaler {badge.Text}\n"+Local(
                 $"Perfiles y preferencias en {location}.",$"Profiles and preferences in {location}.",
                 $"Profile und Einstellungen in {location}.",$"Profils et préférences dans {location}.");
@@ -683,6 +686,15 @@ internal sealed partial class TrayApp : ApplicationContext
             .Run();
         using var m = new Mutex(true, AppPaths.Installed ? @"Local\AutoEscalaPro40" : @"Local\WinAutoScalerPortable571", out bool owner);
         if (!owner) return;
+        try {
+            if(!AppPaths.Installed)
+                AppPaths.MigratePortable(AppPaths.LegacyData,AppPaths.Data);
+            Directory.CreateDirectory(AppPaths.Data);
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException) {
+            MessageBox.Show(ex.Message,"WinAutoScaler",MessageBoxButtons.OK,MessageBoxIcon.Error);
+            return;
+        }
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.Run(new TrayApp(m));

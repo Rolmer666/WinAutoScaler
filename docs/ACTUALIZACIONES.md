@@ -9,13 +9,14 @@ Guarda los ajustes y sal desde la bandeja antes de copiar los datos. Conserva un
 | Edición | Carpeta que debes conservar |
 | --- | --- |
 | Instalada | Pega `%LOCALAPPDATA%\AutoEscalaNative` en la barra del Explorador |
-| Portable | `Data` dentro de la carpeta que contiene `AutoEscalaPro.exe` |
+| Portable hasta 6.0.1 publicada | `Data` junto a `AutoEscalaPro.exe` |
+| Portable desde 6.0.2 | `%LOCALAPPDATA%\WinAutoScaler\Portable` |
 
 Los archivos principales son `perfiles.json` (escalas), `ui-preferences-als55.json` (interfaz y sensor) y `update-preferences.json` (actualizaciones). Algunos aparecen al guardar por primera vez. Las dos ediciones mantienen sus datos por separado.
 
 ## Instalación nueva
 
-Descarga el archivo que termina en `-Setup.exe` para instalar. En la edición portable, extrae el ZIP completo en una carpeta con permisos de escritura y abre `AutoEscalaPro.exe`. El otro ejecutable, `AutoEscala.exe`, es el motor. Los paquetes de código fuente de GitHub están destinados al desarrollo.
+Descarga el archivo que termina en `-Setup.exe` para instalar. En la portable, extrae el ZIP completo en una carpeta con permisos de escritura y abre `WinAutoScaler.exe` desde la raíz. Conserva `.portable`, `Update.exe` y `current`. Los paquetes de código fuente de GitHub están destinados al desarrollo.
 
 ## Desde 5.6.0 Preview 6 instalada
 
@@ -30,9 +31,11 @@ La compatibilidad se ha revisado en el código. Aún falta probar este recorrido
 
 ## Desde 5.7.3
 
-**Instalada.** En **General**, usa **Buscar actualizaciones** y confirma si deseas instalar y reiniciar. Puedes incluir versiones preliminares. La comprobación automática opcional se evalúa al crear el panel si ha pasado más de un día desde la última consulta. Para una actualización sin conexión, usa **Actualizar desde carpeta** con el manifiesto y el paquete de la misma versión. La carpeta puede estar en cualquier ubicación aunque el diálogo mencione una ruta antigua de desarrollo.
+**Instalada y portable desde 6.0.2.** En General, activa la comprobación diaria y la instalación automática para que la aplicación descargue las nuevas versiones mientras se ejecuta. Ambas opciones están desactivadas inicialmente. Puedes aplazar el reinicio desde la bandeja. Si Configuración sigue abierta tras 60 segundos, el reinicio queda pendiente. La comprobación manual permite revisar el resultado y confirmar la actualización.
 
-**Portable.** Descarga el ZIP, extráelo en una carpeta nueva y cierra la copia anterior. Copia su carpeta `Data` a la nueva ubicación antes de iniciar la nueva versión. El selector de carpeta abre el Explorador. La sustitución de archivos es manual.
+**Portable hasta 6.0.1.** La comprobación diaria avisa de nuevas versiones. Para incorporar el actualizador, cierra la copia anterior desde la bandeja y extrae el ZIP de la 6.0.2 en otra carpeta. Abre `WinAutoScaler.exe` tras copiar los ajustes como se indica a continuación.
+
+**Primera migración al perfil de usuario.** Si usabas la 6.0.1 publicada o una anterior, copia su carpeta `Data` junto al lanzador `WinAutoScaler.exe` antes del primer inicio. La aplicación copia perfiles, preferencias, copias de seguridad y registros conocidos solo si la carpeta de destino no existe. No elimina los originales ni importa ejecutables. En adelante, las copias con este cambio usan los mismos ajustes para el mismo usuario y equipo. La edición instalada mantiene sus datos por separado.
 
 ## Comprobar la descarga
 
@@ -47,4 +50,8 @@ Si difieren, descarta esa descarga. Las sumas verifican integridad. La 5.7.3 se 
 
 ## Desinstalar
 
-Sal desde la bandeja. Para la instalada, usa **Aplicaciones instaladas** de Windows. Para la portable, guarda una copia de `Data` antes de retirar la carpeta. Si deseas dejar de usar una escala o tema previamente aplicado, ajústalo desde Windows.
+Sal desde la bandeja. Para la instalada, usa **Aplicaciones instaladas** de Windows. Para la portable, guarda una copia de los datos indicados en la tabla. Eliminar los ejecutables no borra el perfil de usuario. Si deseas dejar de usar una escala o tema previamente aplicado, ajústalo desde Windows.
+
+## Recuperar la portable
+
+La copia anterior se guarda en `%LOCALAPPDATA%\WinAutoScaler\Portable\Recovery\WinAutoScaler-previous.zip`. Cierra la aplicación y extrae el ZIP en una carpeta nueva para volver a esa versión. Los ajustes se conservan aparte. Si falla la descarga, el SHA-256 o el respaldo, no se inicia la sustitución.

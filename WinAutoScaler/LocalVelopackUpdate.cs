@@ -117,7 +117,7 @@ internal static class LocalVelopackUpdate
                     "WinAutoScaler | Confirmar actualización", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                 if (answer != DialogResult.Yes) { status.Text = "Actualización cancelada por el usuario."; return; }
                 status.Text = "Descargando y preparando actualización...";
-                await manager.DownloadUpdatesAsync(update);
+                await UpdatePackage.PrepareAsync(manager,update);
                 manager.ApplyUpdatesAndRestart(update);
             }
             catch (Exception ex) { status.Text = "Error: " + ex.Message; status.ForeColor = Color.Firebrick; }

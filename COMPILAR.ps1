@@ -7,7 +7,7 @@ dotnet publish .\AutoEscala\AutoEscala.csproj -c Release -r win-x64 --self-conta
 if ($LASTEXITCODE -ne 0) {throw 'Error compilando motor'}
 dotnet publish .\WinAutoScaler\WinAutoScaler.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o .\_build\interfaz
 if ($LASTEXITCODE -ne 0) {throw 'Error compilando interfaz'}
-New-Item -ItemType Directory -Force (Join-Path $Destination Data) | Out-Null
+New-Item -ItemType Directory -Force $Destination | Out-Null
 Copy-Item assets/AutoEscala.ico -Destination $Destination -Force
 Copy-Item .\_build\motor\AutoEscala.exe, .\_build\interfaz\AutoEscalaPro.exe -Destination $Destination -Force
 foreach ($icon in 'Logo','Monitor','Portatil') {

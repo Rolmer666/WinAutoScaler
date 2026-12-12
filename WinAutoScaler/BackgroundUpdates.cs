@@ -9,7 +9,23 @@ internal static partial class UpdatePanel
     static bool checking;
     static NotifyIcon tray=null!;
     static ToolStripMenuItem ready=null!;
-    static Action? apply;
+    static Func<Task>? apply;
+    static bool stopped;
+    static bool applying;
+    static async Task ApplyPendingAsync()
+    {
+        var restart=apply;
+        if(restart==null || applying || stopped)return;
+        applying=true;
+        countdown.Stop();
+        later.Visible=false;
+        try { await restart(); }
+        catch(Exception ex) {
+            CancelRestart();
+            if(!stopped)MessageBox.Show(ex.Message,"WinAutoScaler");
+        }
+        finally { applying=false; }
+    }
     static readonly System.Windows.Forms.Timer countdown=new(){Interval=60000};
     static ToolStripMenuItem later=null!;
     static void CancelRestart()
@@ -19,7 +35,7 @@ internal static partial class UpdatePanel
     static void Schedule()
     {
         timer.Stop();
-        if(!options.AutoCheck)return;
+        if(stopped || !options.AutoCheck)return;
         var ms=(options.LastCheckedUtc.AddDays(1)-DateTime.UtcNow).TotalMilliseconds;
         timer.Interval=(int)Math.Clamp(ms,5000,86400000);
         timer.Start();
@@ -28,30 +44,30 @@ internal static partial class UpdatePanel
     {
         tray=icon;
         ready=new("Reiniciar para actualizar"){Visible=false};
-        ready.Click+=(_,_)=>apply?.Invoke();
+        ready.Click+=async (_,_)=>await ApplyPendingAsync();
         menu.Items.Insert(0,ready);
         later=new("Aplazar reinicio"){Visible=false};
         menu.Items.Insert(1,later);
         later.Click+=(_,_)=>{countdown.Stop();later.Visible=false;};
-        countdown.Tick+=(_,_)=>{
+        countdown.Tick+=async (_,_)=>{
             countdown.Stop();later.Visible=false;
-            if(canRestart())apply?.Invoke();
+            if(canRestart())await ApplyPendingAsync();
         };
-        tray.BalloonTipClicked+=(_,_)=>{if(ready.Visible)apply?.Invoke();else open();};
+        tray.BalloonTipClicked+=(_,_)=>open();
         timer.Tick+=async (_,_)=>await BackgroundCheck();
         Schedule();
     }
-    public static void Stop(){countdown.Dispose();timer.Dispose();}
+    public static void Stop(){stopped=true;apply=null;countdown.Dispose();timer.Dispose();}
     static async Task BackgroundCheck()
     {
         timer.Stop();
-        if(ready.Visible){timer.Interval=86400000;timer.Start();return;}
+        if(apply!=null){timer.Interval=86400000;timer.Start();return;}
         if(checking || !options.AutoCheck){Schedule();return;}
         checking=true;
         var preview=options.IncludePreview;
         try{
             options.LastCheckedUtc=DateTime.UtcNow;Save(options);
-            if(!AppPaths.Installed){
+            if(!AppPaths.CanUpdate){
                 using var result=JsonDocument.Parse(await Http.GetStringAsync($"https://api.github.com/repos/{Repository}/releases?per_page=20"));
                 foreach(var r in result.RootElement.EnumerateArray()){
                     if(r.GetProperty("draft").GetBoolean()||(!preview&&r.GetProperty("prerelease").GetBoolean()))continue;
@@ -69,14 +85,17 @@ internal static partial class UpdatePanel
             if(!options.Install){
                 tray.ShowBalloonTip(8000,"WinAutoScaler "+version,"Actualización disponible en General.",ToolTipIcon.Info);return;
             }
-            if(manager.UpdatePendingRestart?.Version!=update.TargetFullRelease.Version)
-                await manager.DownloadUpdatesAsync(update);
-            if(!options.AutoCheck||!options.Install||preview!=options.IncludePreview)return;
-            apply=()=>{countdown.Stop();later.Visible=false;try{manager.ApplyUpdatesAndRestart(update);}catch(Exception e){MessageBox.Show(e.Message);}};
+            await UpdatePackage.PrepareAsync(manager,update);
+            if(stopped||!options.AutoCheck||!options.Install||preview!=options.IncludePreview)return;
+            apply=async ()=>{
+                await UpdatePackage.VerifyAsync(update.TargetFullRelease);
+                if(stopped || apply==null || !options.AutoCheck || !options.Install || preview!=options.IncludePreview)return;
+                manager.ApplyUpdatesAndRestart(update);
+            };
             ready.Visible=true;later.Visible=true;countdown.Start();
             ready.Text="Reiniciar para instalar "+version;
             tray.ShowBalloonTip(10000,"WinAutoScaler "+version,"Reinicio en 60 s si Configuración está cerrada. Puedes aplazarlo en la bandeja.",ToolTipIcon.Info);
-        }catch(Exception e){tray.ShowBalloonTip(8000,"WinAutoScaler","Actualización interrumpida. Reintenta en General. "+e.GetType().Name,ToolTipIcon.Warning);}
-        finally{checking=false;Schedule();}
+        }catch(Exception e){if(!stopped)tray.ShowBalloonTip(8000,"WinAutoScaler","Actualización interrumpida. Reintenta en General. "+e.GetType().Name,ToolTipIcon.Warning);}
+        finally{checking=false;if(!stopped)Schedule();}
     }
 }

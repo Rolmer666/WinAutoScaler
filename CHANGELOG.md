@@ -1,5 +1,12 @@
 # Historial de WinAutoScaler
 
+## [6.0.2](docs/releases/v6.0.2.md)
+
+- Portable con lanzador WinAutoScaler.exe, instalación automática opcional y reinicio aplazable.
+- Configuración por usuario, migración de Data y separación de los ajustes de la edición instalada.
+- Verificación SHA-256 y copia de recuperación de la portable antes de actualizar.
+- Limpieza opcional de copias de compilación verificadas con LIMPIAR.ps1.
+
 ## [6.0.1](docs/releases/v6.0.1.md)
 
 - Se conserva la escala inicial de Windows y se corrige el cierre desde la bandeja.
