@@ -1,12 +1,21 @@
-# Changelog
+# Historial de WinAutoScaler
 
-## Unreleased: WinAutoScaler (renaming and publication preparation)
-- New public-facing project name.
-- Unlicense proposed for unrestricted use.
-- GitHub Actions build and draft release workflow.
-- Updater architecture documented, not yet implemented.
+## Cambios locales posteriores a 5.7.3
 
-## Historical AutoEscala Pro
-- 5.4: previous stable reference.
-- 5.5.x: experimental ALS, USB-C monitor identification and visual improvements.
-- 5.5.3 Hotfix: latest tested candidate per Javier's report; exact source ZIP must be imported before publication.
+- Recursos gráficos agrupados en `assets/` y actualizador local integrado en el directorio de la interfaz.
+- Proyectos antiguos, parches, instaladores manuales y copias de respaldo retirados de la estructura activa.
+- Archivos intermedios de empaquetado en `_build/release/`. La carpeta `dist/` queda reservada para las distribuciones.
+- Guías revisadas para usuarios y colaboradores. Se conserva la [nota original de 5.7.3](docs/releases/v5.7.3.md).
+
+## [5.7.3](https://github.com/Rolmer666/WinAutoScaler/releases/tag/v5.7.3) · 12 de diciembre de 2026
+
+- Instalador Velopack y portable x64 a partir del mismo código. Ambas ediciones incluyen el motor, la interfaz y el icono de bandeja.
+- Perfiles separados por edición. Inicio con Windows opcional en la instalada.
+- Actualización con confirmación desde GitHub o carpeta en la instalada. Descarga manual de ZIP en la portable.
+- Publicación automatizada con manifiesto, paquete completo y sumas SHA-256.
+
+## Versiones anteriores
+
+- **5.7.2** fue la base portable local de 5.7.3. Incluía ajustes de la ventana de configuración, simulación y umbrales de luz ambiental.
+- [5.6.0 Preview 6](https://github.com/Rolmer666/WinAutoScaler/releases/tag/v5.6.0-preview.6) incorporó el flujo de Velopack y la actualización desde carpeta. Consulta la [migración a 5.7.3](docs/ACTUALIZACIONES.md).
+- Las versiones 5.4 y 5.5 pertenecen a la etapa de AutoEscala Pro. Se conservan los nombres de los ejecutables por compatibilidad.

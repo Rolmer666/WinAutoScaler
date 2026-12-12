@@ -1,4 +1,4 @@
-param([switch]$TestDisplays)
+param([switch]$TestDisplays, [string]$OutputRoot = 'dist')
 $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
@@ -6,7 +6,7 @@ try {
     if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
         throw "Expected tag v$version"
     }
-    $work = Join-Path 'dist' ([guid]::NewGuid().ToString())
+    $work = Join-Path '_build/release' ([guid]::NewGuid().ToString())
     $package = Join-Path $work 'package'
     & ./COMPILAR.ps1 -Destination $package
     $zip = Join-Path $work 'WinAutoScaler-win-x64.zip'
@@ -35,7 +35,7 @@ try {
     }
     $feed = Join-Path $work 'feed'
     $vpk = Join-Path $HOME '.dotnet/tools/vpk.exe'
-    & $vpk pack --packId Rolmer666.WinAutoScaler --packVersion $version --packDir $package --mainExe AutoEscalaPro.exe --packTitle WinAutoScaler --outputDir $feed --channel win-preview --runtime win-x64 --icon AutoEscala.ico
+    & $vpk pack --packId Rolmer666.WinAutoScaler --packVersion $version --packDir $package --mainExe AutoEscalaPro.exe --packTitle WinAutoScaler --outputDir $feed --channel win-preview --runtime win-x64 --icon assets/AutoEscala.ico
     if ($LASTEXITCODE) { throw 'Velopack failed' }
     $out = Join-Path $work "v$version"
     New-Item -ItemType Directory $out | Out-Null
@@ -48,7 +48,8 @@ try {
     Get-ChildItem $out -File | Get-FileHash | ForEach-Object {
         "$($_.Hash)  $(Split-Path $_.Path -Leaf)"
     } | Set-Content "$out/SHA256SUMS.txt" -Encoding ASCII
-    Copy-Item $out dist/ -Recurse -Force
+    New-Item -ItemType Directory -Force -Path $OutputRoot | Out-Null
+    Copy-Item $out $OutputRoot -Recurse -Force
     Get-Content "$out/SHA256SUMS.txt"
 } finally {
     Pop-Location

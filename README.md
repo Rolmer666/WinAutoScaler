@@ -1,46 +1,32 @@
 # WinAutoScaler
 
-Gestiona la escala de cada pantalla cuando conectas o desconectas monitores en Windows x64. Configura los perfiles para una o varias pantallas, el tema y los umbrales de luz ambiental desde la bandeja del sistema.
+WinAutoScaler ajusta la escala de cada pantalla cuando conectas o desconectas monitores en Windows x64. Por ejemplo, puedes usar el portátil al 125 % cuando trabajas con él solo y al 100 % cuando lo conectas a otra pantalla. Cada monitor tiene su propio perfil.
 
-## Descargas
+**[Descargar la última versión en GitHub](https://github.com/Rolmer666/WinAutoScaler/releases/latest)** · [Cambios por versión](CHANGELOG.md) · [Licencia Unlicense](UNLICENSE)
 
-En [Releases](https://github.com/Rolmer666/WinAutoScaler/releases/latest) encontrarás el instalador Setup y el ZIP portable. Usa una edición a la vez. Consulta las [instrucciones y limitaciones de 5.7.3](docs/releases/v5.7.3.md).
+## Elige una edición
 
-## Desarrollo
+Ambas incluyen .NET 10. Cierra la edición anterior desde la bandeja antes de abrir otra.
 
-Los proyectos activos son `AutoEscala/AutoEscala.csproj` y `WinAutoScaler/WinAutoScaler.csproj`. Los proyectos de la raíz pertenecen a la serie anterior.
+| Edición | Archivo de la [versión 5.7.3](docs/releases/v5.7.3.md) | Datos y preferencias |
+| --- | --- | --- |
+| Instalable | [Ejecutar Setup](https://github.com/Rolmer666/WinAutoScaler/releases/download/v5.7.3/WinAutoScaler-5.7.3-Setup.exe) | `%LOCALAPPDATA%\AutoEscalaNative` |
+| Portable | [Extraer el ZIP](https://github.com/Rolmer666/WinAutoScaler/releases/download/v5.7.3/WinAutoScaler-5.7.3-Portable-win-x64.zip) y abrir `AutoEscalaPro.exe` | `Data` junto al ejecutable |
 
-Con el SDK de .NET 10 en Windows, ejecuta `./COMPILAR.ps1` para crear la carpeta Portable. Para generar ambas ediciones y comprobar las pantallas sin modificar la escala, ejecuta en PowerShell
+La edición instalable permite iniciar con Windows y actualizar con confirmación. La portable se actualiza manualmente. Los ejecutables de la 5.7.3 carecen de firma digital. [Cómo verificar los archivos y actualizar](docs/ACTUALIZACIONES.md).
 
-```powershell
-dotnet tool install --global vpk --version 1.2.161
-./scripts/build-release.ps1 -TestDisplays
-```
+## Primer uso
 
-Los paquetes y sus sumas SHA-256 quedan en `dist/v<versión>/`. El flujo Windows release publica al subir una etiqueta de versión correspondiente a un commit de main y con notas en `docs/releases/`.
+1. Abre **Pantallas** y pulsa **Identificar** para reconocer cada monitor.
+2. Marca **Gestionar** en las pantallas que quieras controlar. Elige la escala en **Solo** y **Con otras**.
+3. Pulsa **Guardar y aplicar**. Comprueba el resultado en la configuración de pantalla de Windows.
+4. Cierra Configuración para dejar el escalado activo en la bandeja. Haz doble clic en el icono para volver a abrirla.
 
-## Archivo histórico de 5.6 Preview 7
+**Luz ambiental en 5.7.3** necesita que Configuración permanezca abierta. La sincronización del tema de Windows es experimental. Consulta la [guía de uso y prueba del sensor](docs/USO.md).
 
-Código preparado sobre el Tray.cs recibido. No es una release compilada ni una versión terminada.
+## Documentación
 
-## Cambios en Tray.cs
-- Prioridad del sensor disponible sobre horario y manual, con fallback a horario/manual.
-- Bloqueo del temporizador horario mientras el modo ambiental está activo.
-- Umbrales y simulación ampliados hasta 20.000 lux.
-- Menú de bandeja con selección claro/oscuro/seguir Windows y estado de Windows, respetando la prioridad ambiental.
-- Textos de luz ambiental simplificados.
-
-## Pendientes que NO están terminados
-- Tercer umbral solar independiente, histéresis temporal, traducción completa ES/EN/DE/FR.
-- Reorganización visual completa de la pestaña ambiental.
-- Verificación real del reinicio visible tras actualización.
-- Pruebas de rendimiento y compilación Windows.
-
-## Instalación de fuentes
-1. Guarda una copia o commit del repositorio actual.
-2. Revisa diferencias y sustituye SOLO Tray.cs por el de este paquete.
-3. Conserva UpdatePanel.cs y LocalVelopackUpdate.cs de tu repositorio; no están incluidos porque no dispongo de su versión actual.
-4. Ajusta el proyecto y el script de compilación a 5.6.0-preview.7 cuando el código compile.
-5. Ejecuta GitHub Actions y prueba sin publicar todavía.
-
-La Preview 6 validada en Surface debe mantenerse como respaldo.
+- [Pantallas, bandeja, temas y resolución de problemas](docs/USO.md)
+- [Instalación, actualización desde 5.6 y copias de seguridad](docs/ACTUALIZACIONES.md)
+- [Estructura, compilación y publicación](docs/DESARROLLO.md)
+- [Pruebas realizadas y pendientes](docs/PRUEBAS.md)
