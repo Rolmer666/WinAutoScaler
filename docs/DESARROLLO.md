@@ -7,7 +7,7 @@
 | Ruta | Función |
 | --- | --- |
 | [AutoEscala](../AutoEscala/) | Motor de consola. Enumera las rutas de pantalla y aplica los perfiles habilitados mediante DisplayConfig. |
-| [WinAutoScaler](../WinAutoScaler/) | Interfaz Windows Forms, bandeja, horarios, sensor y actualización. |
+| [WinAutoScaler](../WinAutoScaler/) | Interfaz Windows Forms, bandeja, sensor y actualización. |
 | [AppPaths.cs](../WinAutoScaler/AppPaths.cs) | Archivo compartido por los dos proyectos. Detecta la instalación por `sq.version` y determina la carpeta de datos. |
 | [assets](../assets/) | Icono y PNG que se copian al mismo nivel que los ejecutables. |
 | [COMPILAR.ps1](../COMPILAR.ps1) | Publicación autocontenida de los dos ejecutables para Windows x64. |

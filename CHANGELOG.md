@@ -1,6 +1,16 @@
 # Historial de WinAutoScaler
 
-## Cambios locales posteriores a 5.7.3
+## [6.0.1](docs/releases/v6.0.1.md)
+
+- Se conserva la escala inicial de Windows y se corrige el cierre desde la bandeja.
+- Cambios de idioma y perfiles sin volver a abrir la ventana.
+
+- Sensor desde la bandeja, calibración, retardos por sentido, historial y ayudas en cuatro idiomas.
+- Perfiles por combinación, restauración de escalas, pausa y transferencia de preferencias.
+- Asistente, tarjetas de pantalla, diagnóstico y actualización opcional en segundo plano.
+- [Pruebas, límites y recuperación](docs/PRUEBAS-6.md).
+
+### Estructura del proyecto
 
 - Recursos gráficos agrupados en `assets/` y actualizador local integrado en el directorio de la interfaz.
 - Proyectos antiguos, parches, instaladores manuales y copias de respaldo retirados de la estructura activa.

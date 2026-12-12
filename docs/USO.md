@@ -16,9 +16,9 @@ Al iniciar, WinAutoScaler lee los perfiles guardados. Cuando Windows notifica un
 | Quieres dejar de gestionar una pantalla | Desmarca **Gestionar** y guarda. Para volver a otra escala, selecciónala en Windows. |
 | Quieres cerrar el programa | Pulsa con el botón derecho en el icono y elige **Salir**. Cerrar la ventana mantiene el motor disponible en la bandeja. |
 
-## Apariencia y horarios
+## Apariencia y luz ambiental
 
-En **Apariencia**, selecciona claro, oscuro o seguimiento del tema de Windows. Puedes activar un horario con dos horas distintas. Si están invertidas, el intervalo claro puede cruzar la medianoche. Para volver al control manual desactiva el horario y el modo ambiental.
+En **Apariencia**, selecciona claro, oscuro o seguimiento del tema de Windows. En **Luz ambiental**, el tema oscuro se activa a 5.000 lux o menos y el claro a 15.000 lux o más por defecto. Entre ambos valores se conserva el tema actual. Pasa el cursor sobre cada control para ver su ayuda.
 
 La sincronización general con Windows y la sincronización por luz ambiental tienen opciones independientes. Si solo quieres probar el aspecto de la aplicación, deja ambas desactivadas. El cambio global afecta al tema de las aplicaciones y del sistema para el usuario actual.
 
@@ -26,7 +26,7 @@ La sincronización general con Windows y la sincronización por luz ambiental ti
 
 1. Anota los ajustes actuales. Deja abierta **Configuración** durante toda la prueba y desactiva la sincronización con Windows.
 2. En **Luz ambiental**, desmarca **Activar simulación**, pulsa **Detectar sensor** y activa **Activar tema según luz ambiental**.
-3. Comprueba que el estado indica **REAL** y muestra lux. Cambia la iluminación y observa las lecturas. Si no hay lectura válida, desactiva el modo ambiental para recuperar el horario.
+3. Comprueba que el estado indica **REAL** y muestra lux. Cambia la iluminación y observa las lecturas. Si no hay lectura válida, se usa el tema seleccionado.
 4. Ajusta el umbral oscuro por debajo del claro. Al llegar al inferior se solicita el tema oscuro. Al llegar al superior se solicita el claro. Entre ambos se conserva el estado anterior.
 5. Prueba una sombra breve y después otra sostenida. El retardo admite de 0 a 120 segundos. La lectura periódica se realiza cada dos segundos, por lo que la transición puede tardar algo más que el retardo elegido.
 6. Si quieres probar sin sensor, activa la simulación y mueve el deslizador. Comprueba que el indicador cambia a **SIMULADO**. Desactiva la simulación al terminar para volver al sensor físico.

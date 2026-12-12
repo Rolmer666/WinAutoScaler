@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <StartupObject>Smoke</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../WinAutoScaler/*.cs"/>
+    <Content Include="../../assets/Logo-*.png" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <PackageReference Include="Velopack" Version="1.2.161"/>
+    <ProjectReference Include="../../AutoEscala/AutoEscala.csproj" ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+  <Target Name="CopyEngine" AfterTargets="Build">
+    <ItemGroup><Engine Include="../../AutoEscala/bin/$(Configuration)/net10.0-windows/AutoEscala.*"/></ItemGroup>
+    <Copy SourceFiles="@(Engine)" DestinationFolder="$(OutDir)"/>
+  </Target>
+</Project>

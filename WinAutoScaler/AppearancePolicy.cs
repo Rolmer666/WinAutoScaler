@@ -3,11 +3,10 @@ using System;
 namespace WinAutoScaler.Next
 {
     // Pure, deterministic policy: no timers, threads, registry writes or sensor polling.
-    internal enum AppearanceMode { Manual, Scheduled, Ambient }
+    internal enum AppearanceMode { Manual, Ambient }
     internal enum AppearanceTheme { Light, Dark }
     internal readonly record struct AppearanceInput(
         bool AmbientEnabled, bool SensorAvailable, double Lux,
-        bool ScheduleEnabled, AppearanceTheme ScheduledTheme,
         AppearanceTheme ManualTheme, AppearanceTheme CurrentTheme,
         double DarkBelowLux, double LightAboveLux,
         double SunlightAboveLux, bool SunlightModeEnabled);
@@ -31,8 +30,6 @@ namespace WinAutoScaler.Next
                 return new(AppearanceMode.Ambient, theme, sunlight,
                     sunlight ? "Luz solar intensa" : "Sensor ambiental");
             }
-            if (x.ScheduleEnabled)
-                return new(AppearanceMode.Scheduled, x.ScheduledTheme, false, "Horario programado");
             return new(AppearanceMode.Manual, x.ManualTheme, false, "Selección manual");
         }
     }

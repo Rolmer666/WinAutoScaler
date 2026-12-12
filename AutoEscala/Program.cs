@@ -58,6 +58,24 @@ internal static class Program
     [DllImport("user32.dll")] static extern int QueryDisplayConfig(uint flags, ref uint paths, [Out] PathInfo[] pathArray, ref uint modes, IntPtr modesArray, IntPtr topology);
     [DllImport("user32.dll", EntryPoint="DisplayConfigGetDeviceInfo")] static extern int GetDpiInfo(ref DpiGet request);
 
+    [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
+    struct TargetName {
+        public DeviceInfoHeader Header;
+        public uint Flags, Technology;
+        public ushort Manufacturer, Product;
+        public uint Connector;
+        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=64)] public string Name;
+        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)] public string Path;
+    }
+    [DllImport("user32.dll",EntryPoint="DisplayConfigGetDeviceInfo")]
+    static extern int GetTargetName(ref TargetName request);
+    static string Legacy(PathInfo p)=>$"{p.Target.Adapter.High:X8}-{p.Target.Adapter.Low:X8}-{p.Target.Id}";
+    static string Identity(PathInfo p)
+    {
+        var name=new TargetName{Header=new(){Type=2,Size=(uint)Marshal.SizeOf<TargetName>(),Adapter=p.Target.Adapter,Id=p.Target.Id},Name="",Path=""};
+        if(GetTargetName(ref name)!=0 || string.IsNullOrWhiteSpace(name.Path))return Legacy(p);
+        return "id-"+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(name.Path.ToUpperInvariant())))[..24];
+    }
     public sealed class Profile { public bool Enabled {get;set;} public int Solo {get;set;} = 125; public int Multiple {get;set;} = 100; }
     static void Main(string[] args)
     {
@@ -65,7 +83,8 @@ internal static class Program
         void Line(string s) { Console.WriteLine(s); sb.AppendLine(s); }
         Line("AutoEscala Native 3.3 | Automatico, una sola comprobacion");
         bool list = args.Length == 1 && args[0] == "--list";
-        bool configured = args.Length == 1 && args[0] == "--configured";
+        bool restore=args.Length==1 && args[0]=="--restore";
+        bool configured = restore || (args.Length == 1 && args[0] == "--configured");
         bool automatic = (args.Length == 1 && args[0] == "--auto") || configured;
         bool wantsChange = automatic || (args.Length == 2 && args[0] == "--set" && (args[1] == "100" || args[1] == "125"));
         if (args.Length != 0 && !wantsChange && !list) { Line("Uso: AutoEscala.exe [--auto | --set 100|125]"); return; }
@@ -81,21 +100,30 @@ internal static class Program
         if (rc != 0) { Line($"QueryDisplayConfig fallo: {rc}"); Save(); return; }
         Line($"Rutas activas: {nPaths}");
         if (automatic && !configured) requested = nPaths == 1 ? 125 : 100;
-        var configFile = Path.Combine(AppPaths.Data,"perfiles.json");
+        var configFile = Path.Combine(AppPaths.Data,restore?"previous-scales.json":"perfiles.json");
         Dictionary<string, Profile> profiles = new();
         if (configured && File.Exists(configFile)) {
             try { profiles = JsonSerializer.Deserialize<Dictionary<string, Profile>>(File.ReadAllText(configFile)) ?? new(); }
             catch (Exception ex) { Line("Configuracion invalida: " + ex.Message); Save(); return; }
         }
+        bool useSets=false;
+        try{
+            using var options=JsonDocument.Parse(File.ReadAllText(Path.Combine(AppPaths.Data,"options6.json")));
+            useSets=!restore && options.RootElement.GetProperty("BySet").GetBoolean();
+        }catch{}
+        var identities=paths.Take((int)nPaths).Select(Identity).ToArray();
+        if(identities.Distinct().Count()!=nPaths)identities=paths.Take((int)nPaths).Select(Legacy).ToArray();
+        string combination = "set:"+string.Join(",",identities.Order(StringComparer.Ordinal))+":";
         int internalCount = paths.Take((int)nPaths).Count(p => p.Target.OutputTechnology == 0x80000000);
         if (wantsChange && !configured && internalCount != 1) { Line($"ABORTADO: paneles internos detectados={internalCount}; se requiere exactamente uno."); Save(); return; }
         for (int i = 0; i < nPaths; i++)
         {
             var p = paths[i];
             bool internalPanel = p.Target.OutputTechnology == 0x80000000;
-            string key = $"{p.Target.Adapter.High:X8}-{p.Target.Adapter.Low:X8}-{p.Target.Id}";
+            string key=identities[i];
             Line($"Ruta {i+1}: source={p.Source.Id}, target={p.Target.Id}, internal={internalPanel}");
             if (list) {
+                Console.WriteLine($"ALIAS|{key}|{Legacy(p)}");
                 string gdi = ""; string resolution = "No disponible";
                 var source = new SourceDeviceName { Header=new DeviceInfoHeader { Type=1, Size=(uint)Marshal.SizeOf<SourceDeviceName>(), Adapter=p.Source.Adapter, Id=p.Source.Id }, ViewGdiDeviceName="" };
                 if (GetSourceName(ref source)==0) {
@@ -126,7 +154,10 @@ internal static class Program
                 Line($"  Escala calculada: {DpiValues[currentIndex]}%; recomendada: {DpiValues[recommendedIndex]}%");
             else Line("  Escala fuera del rango conocido: no se infiere porcentaje.");
             if (configured) {
-                if (!profiles.TryGetValue(key, out var profile) || !profile.Enabled) continue;
+                Profile? profile=null;
+                if(useSets)profiles.TryGetValue(combination+key,out profile);
+                if(profile==null && !profiles.TryGetValue(key,out profile) && !profiles.TryGetValue(Legacy(p),out profile))continue;
+                if(!profile.Enabled) continue;
                 requested = nPaths == 1 ? profile.Solo : profile.Multiple;
                 if (!DpiValues.Contains(requested)) { Line("  Perfil no valido, omitido."); continue; }
             }
@@ -160,6 +191,7 @@ internal static class Program
         }
         Save();
         void Save() {
+            if(list || configured)return;
             var dir = AppPaths.Data;
             Directory.CreateDirectory(dir);
             File.WriteAllText(Path.Combine(dir, "diagnostico40.txt"), sb.ToString());
