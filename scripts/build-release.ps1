@@ -1,20 +1,55 @@
+param([switch]$TestDisplays)
 $ErrorActionPreference = 'Stop'
-Set-Location (Join-Path $PSScriptRoot '..')
-$required = @('AutoEscala.csproj','AutoEscalaPro.csproj','Program.cs','Tray.cs')
-foreach ($file in $required) { if (-not (Test-Path $file)) { throw "Missing $file. Import the actual project sources first." } }
-New-Item -ItemType Directory -Force -Path 'dist' | Out-Null
-& dotnet publish '.\AutoEscala.csproj' -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o '.\dist\motor'
-if ($LASTEXITCODE -ne 0) { throw 'Motor build failed' }
-& dotnet publish '.\AutoEscalaPro.csproj' -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o '.\dist\gui'
-if ($LASTEXITCODE -ne 0) { throw 'GUI build failed' }
-$files = @('.\dist\motor\AutoEscala.exe','.\dist\gui\AutoEscalaPro.exe')
-foreach ($file in $files) { if (-not (Test-Path $file)) { throw "Missing output $file" } }
-New-Item -ItemType Directory -Force -Path '.\dist\package' | Out-Null
-Copy-Item $files '.\dist\package' -Force
-Get-ChildItem -File -Filter '*.png' | Copy-Item -Destination '.\dist\package' -Force
-if (Test-Path '.\AutoEscala.ico') { Copy-Item '.\AutoEscala.ico' '.\dist\package' }
-if (Test-Path '.\Instalar.cmd') { Copy-Item '.\Instalar.cmd' '.\dist\package' }
-if (Test-Path '.\Desinstalar.cmd') { Copy-Item '.\Desinstalar.cmd' '.\dist\package' }
-Get-ChildItem '.\dist\package' -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { "{0}  {1}" -f $_.Hash,(Split-Path $_.Path -Leaf) } | Set-Content '.\dist\package\SHA256SUMS.txt'
-Compress-Archive -Path '.\dist\package\*' -DestinationPath '.\dist\WinAutoScaler-win-x64.zip' -Force
-Write-Host 'Package ready: dist\WinAutoScaler-win-x64.zip'
+Push-Location (Join-Path $PSScriptRoot '..')
+try {
+    $version = ([xml](Get-Content WinAutoScaler/WinAutoScaler.csproj -Raw)).Project.PropertyGroup.Version
+    if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
+        throw "Expected tag v$version"
+    }
+    $work = Join-Path 'dist' ([guid]::NewGuid().ToString())
+    $package = Join-Path $work 'package'
+    & ./COMPILAR.ps1 -Destination $package
+    $zip = Join-Path $work 'WinAutoScaler-win-x64.zip'
+    Compress-Archive "$package/*" $zip
+    $check = Join-Path $work 'check'
+    Expand-Archive $zip $check
+    foreach ($file in Get-ChildItem $package -File) {
+        $copy = Join-Path $check $file.Name
+        if ((Get-FileHash $file.FullName).Hash -ne (Get-FileHash $copy).Hash) {
+            throw "Hash mismatch for $copy"
+        }
+        if ($file.Extension -eq '.exe' -and $file.VersionInfo.ProductVersion.Split('+')[0] -ne $version) {
+            throw "Wrong version for $copy"
+        }
+    }
+    $engine = Join-Path $check 'AutoEscala.exe'
+    $usage = & $engine --invalid
+    if ($LASTEXITCODE -ne 0 -or !($usage -match '^Uso:')) { throw 'CLI test failed' }
+    if ($TestDisplays) {
+        $output = & $engine --list
+        $rows = @($output -match '^MONITOR\|[^|]+(\|[^|]*){5}$')
+        if ($LASTEXITCODE -ne 0 -or !$rows.Count -or $output -notcontains "Rutas activas: $($rows.Count)") {
+            throw "Display enumeration failed. $output"
+        }
+        Write-Host "Displays tested: $($rows.Count)"
+    }
+    $feed = Join-Path $work 'feed'
+    $vpk = Join-Path $HOME '.dotnet/tools/vpk.exe'
+    & $vpk pack --packId Rolmer666.WinAutoScaler --packVersion $version --packDir $package --mainExe AutoEscalaPro.exe --packTitle WinAutoScaler --outputDir $feed --channel win-preview --runtime win-x64 --icon AutoEscala.ico
+    if ($LASTEXITCODE) { throw 'Velopack failed' }
+    $out = Join-Path $work "v$version"
+    New-Item -ItemType Directory $out | Out-Null
+    Copy-Item $zip "$out/WinAutoScaler-$version-Portable-win-x64.zip"
+    Copy-Item "$feed/Rolmer666.WinAutoScaler-win-preview-Setup.exe" "$out/WinAutoScaler-$version-Setup.exe"
+    $manifest = "$feed/releases.win-preview.json"
+    $full = (Get-Content $manifest -Raw | ConvertFrom-Json).Assets | Where-Object Type -eq Full
+    if ($full.Version -ne $version -or (Get-FileHash "$feed/$($full.FileName)").Hash -ne $full.SHA256) { throw 'Invalid feed' }
+    Copy-Item $manifest,"$feed/$($full.FileName)" $out
+    Get-ChildItem $out -File | Get-FileHash | ForEach-Object {
+        "$($_.Hash)  $(Split-Path $_.Path -Leaf)"
+    } | Set-Content "$out/SHA256SUMS.txt" -Encoding ASCII
+    Copy-Item $out dist/ -Recurse -Force
+    Get-Content "$out/SHA256SUMS.txt"
+} finally {
+    Pop-Location
+}

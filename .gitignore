@@ -16,3 +16,5 @@ AutoEscalaPro-*-Instalacion.zip
 dist/
 
 *.bak*
+/_build/
+/Portable/
